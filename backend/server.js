@@ -17,7 +17,27 @@ const profileRoutes = require('./routes/profile');
 
 const app = express();
 
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+const configuredOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (configuredOrigins.length === 0) {
+  configuredOrigins.push('*');
+}
+
+if (process.env.RENDER_EXTERNAL_URL) {
+  configuredOrigins.push(process.env.RENDER_EXTERNAL_URL);
+}
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || configuredOrigins.length === 0 || configuredOrigins.includes('*') || configuredOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  }
+}));
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));

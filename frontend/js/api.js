@@ -1,4 +1,4 @@
-const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || 'https://digivault-82oe.onrender.com/api';
+const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || `${window.location.origin}/api`;
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
 const SESSION_STARTED_KEY = 'digivault_session_started_at';
 let sessionTimeoutStarted = false;
@@ -99,11 +99,16 @@ async function apiRequest(path, { method = 'GET', body, isForm = false, skipAuth
     if (token) headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: isForm ? body : (body ? JSON.stringify(body) : undefined)
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: isForm ? body : (body ? JSON.stringify(body) : undefined)
+    });
+  } catch (error) {
+    throw new Error(`Cannot reach the DigiVault server (${API_BASE_URL}). Check your connection and try again.`);
+  }
 
   if (response.status === 204) return null;
 
