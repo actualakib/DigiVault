@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || 'http://localhost:4000/api';
-const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
-=======
 const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || `${window.location.origin}/api`;
-const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
->>>>>>> origin/LabFInal
+const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
 const SESSION_STARTED_KEY = 'digivault_session_started_at';
 let sessionTimeoutStarted = false;
 
