@@ -9,6 +9,10 @@ renderFooter();
 
 const statusText = document.getElementById('statusText');
 const sections = ['menuView', 'profileSection', 'backupSection', 'securitySection', 'deleteSection'];
+let auditExportUrl = null;
+window.addEventListener('pagehide', () => {
+  if (auditExportUrl) URL.revokeObjectURL(auditExportUrl);
+});
 const fileActivityActions = new Set([
   'file_upload', 'file_download', 'file_delete', 'file_update', 'file_modify', 'file_rename',
   'folder_create', 'folder_update', 'folder_delete', 'folder_rename', 'folder_upload', 'folder_download',
@@ -73,15 +77,16 @@ async function exportAuditLogs(format, button) {
     }
 
     const blob = await response.blob();
+    if (auditExportUrl) URL.revokeObjectURL(auditExportUrl);
     const url = URL.createObjectURL(blob);
+    auditExportUrl = url;
     const link = document.createElement('a');
+    link.className = 'primary-button audit-export-download';
     link.href = url;
     link.download = `DigiVault-Audit-Logs-${new Date().toISOString().slice(0, 10)}.${format}`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    exportStatus.textContent = `Audit logs downloaded as ${format.toUpperCase()}.`;
+    link.textContent = `Save ${format.toUpperCase()} file`;
+    document.getElementById('auditExportDownload').replaceChildren(link);
+    exportStatus.textContent = `${format.toUpperCase()} export is ready. Click Save to download it.`;
   } catch (err) {
     exportStatus.textContent = err.message;
   } finally {

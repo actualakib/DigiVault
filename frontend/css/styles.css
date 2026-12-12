@@ -714,6 +714,12 @@ button.folder-tile {
   margin-top: 0;
 }
 
+.audit-export-download {
+  display: inline-flex;
+  width: auto;
+  margin: 0 0 16px;
+}
+
 .faq-section {
   margin-top: 36px;
   text-align: left;
