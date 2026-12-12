@@ -1,4 +1,4 @@
-import { apiRequest, requireAuthOrRedirect, clearSession, getToken, getUser } from './api.js';
+import { API_BASE_URL, apiRequest, requireAuthOrRedirect, clearSession, getToken, getUser } from './api.js';
 import { renderTopbar, renderFooter } from './layout.js';
 
 requireAuthOrRedirect();
@@ -7,7 +7,6 @@ const user = getUser();
 renderTopbar(user && user.displayName ? user.displayName.charAt(0).toUpperCase() : 'U');
 renderFooter();
 
-const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || 'http://localhost:4000/api';
 const statusText = document.getElementById('statusText');
 const sections = ['menuView', 'profileSection', 'backupSection', 'securitySection', 'deleteSection'];
 const fileActivityActions = new Set([
@@ -78,7 +77,9 @@ async function exportAuditLogs(format) {
     const link = document.createElement('a');
     link.href = url;
     link.download = `DigiVault-Audit-Logs-${new Date().toISOString().slice(0, 10)}.${format}`;
+    document.body.appendChild(link);
     link.click();
+    link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     statusText.textContent = `Audit logs downloaded as ${format.toUpperCase()}.`;
   } catch (err) {

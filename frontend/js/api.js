@@ -135,4 +135,4 @@ function requireAuthOrRedirect() {
   startSessionTimeout();
 }
 
-export { apiRequest, getToken, setToken, clearSession, setUser, getUser, requireAuthOrRedirect, copyTextToClipboard };
+export { API_BASE_URL, apiRequest, getToken, setToken, clearSession, setUser, getUser, requireAuthOrRedirect, copyTextToClipboard };
