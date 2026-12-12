@@ -4,6 +4,7 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const { execute } = require('../database/db');
+const { ensureMfaColumns } = require('../database/mfaMigration');
 
 const authRoutes = require('./routes/auth');
 const personalVaultRoutes = require('./routes/personalVault');
@@ -62,8 +63,14 @@ const schema = fs.readFileSync(path.join(__dirname, '../database/schema.sql'), '
 execute(schema);
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
-  console.log(`DigiVault is running at http://localhost:${PORT}`);
+// MFA: wait until existing databases have the MFA columns before accepting sign-in and vault requests.
+ensureMfaColumns().then(() => {
+  app.listen(PORT, () => {
+    console.log(`DigiVault is running at http://localhost:${PORT}`);
+  });
+}).catch((err) => {
+  console.error('Database migration failed:', err.message);
+  process.exitCode = 1;
 });
 
 module.exports = app;

@@ -6,8 +6,9 @@ const router = express.Router();
 
 router.use(requireSession);
 
-router.get('/', controller.getProfile);
-router.put('/', controller.updateProfile);
+// MFA: all account-management screens require both configured factors, not only vault APIs.
+router.get('/', requirePinVerified, controller.getProfile);
+router.put('/', requirePinVerified, controller.updateProfile);
 router.get('/audit-logs/file-activity', requirePinVerified, controller.getFileActivityLogs);
 router.get('/audit-logs', requirePinVerified, controller.getAuditLogs);
 router.get('/backup', requirePinVerified, controller.exportBackup);

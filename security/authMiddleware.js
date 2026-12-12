@@ -18,7 +18,9 @@ async function requireSession(req, res, next) {
       firebaseUid: user.firebase_uid,
       email: user.email,
       pinVerified: !!payload.pinVerified,
-      hasPin: !!user.pin_hash
+      hasPin: !!user.pin_hash,
+      hasMfa: !!user.mfa_enabled,
+      mfaVerified: !!payload.mfaVerified
     };
     next();
   } catch (err) {
@@ -29,6 +31,10 @@ async function requireSession(req, res, next) {
 function requirePinVerified(req, res, next) {
   if (!req.user || !req.user.pinVerified) {
     return res.status(403).json({ error: 'Security PIN verification required' });
+  }
+  // MFA: vault and account routes stay locked until an enrolled authenticator has been checked.
+  if (req.user.hasMfa && !req.user.mfaVerified) {
+    return res.status(403).json({ error: 'Multi-factor authentication verification required' });
   }
   next();
 }

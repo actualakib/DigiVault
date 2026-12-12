@@ -6,6 +6,10 @@ CREATE TABLE IF NOT EXISTS users (
   photo_url TEXT,
   pin_hash TEXT,
   pin_set_at TEXT,
+  -- MFA: encrypted TOTP secret, enrollment state, and last accepted time-step prevent plaintext storage and replay.
+  mfa_secret TEXT,
+  mfa_enabled INTEGER NOT NULL DEFAULT 0,
+  mfa_last_counter INTEGER,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login_at TEXT
 );

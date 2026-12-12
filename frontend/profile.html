@@ -43,6 +43,22 @@
       <div class="form-field"><label>Current PIN</label><input id="currentPinInput" type="password" maxlength="8"></div>
       <div class="form-field"><label>New PIN</label><input id="newPinInput" type="password" maxlength="8"></div>
       <div class="center-action"><button class="primary-button" id="changePinButton" style="max-width:200px">Update PIN</button></div>
+      <!-- MFA: explain the second factor and display enrollment details only during setup. -->
+      <h3>Multi-factor authentication</h3>
+      <p id="mfaStatus">Checking MFA status...</p>
+      <button class="secondary-button" id="setupMfaButton" type="button">Set up authenticator app</button>
+      <div id="mfaSetupPanel" class="hidden">
+        <p>In your authenticator app, add an account using this setup key:</p>
+        <p><code id="mfaSecretText"></code></p>
+        <p>Or enter this setup URI manually:</p>
+        <p><code id="mfaUriText" style="word-break:break-all"></code></p>
+        <div class="form-field"><label>Authenticator code</label><input id="enableMfaCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+        <button class="primary-button" id="confirmMfaButton" type="button">Confirm and enable MFA</button>
+      </div>
+      <div id="disableMfaPanel" class="hidden">
+        <div class="form-field"><label>Authenticator code to disable MFA</label><input id="disableMfaCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+        <button class="secondary-button" id="disableMfaButton" type="button">Disable MFA</button>
+      </div>
       <h3>Recent Activity</h3>
       <div id="auditList" class="activity-list"></div>
       <h3>Anti-Tampering activity</h3>

@@ -32,6 +32,34 @@ async function setPinHash(id, pinHash) {
   return result.rows[0];
 }
 
+// MFA: keep the authenticator secret encrypted in the user record and track used codes to stop replay.
+async function setMfaSecret(id, secret) {
+  await query('UPDATE users SET mfa_secret = $2, mfa_enabled = 0, mfa_last_counter = NULL WHERE id = $1', [id, secret]);
+}
+
+async function enableMfa(id, counter) {
+  const result = await query(
+    `UPDATE users SET mfa_enabled = 1, mfa_last_counter = $2
+     WHERE id = $1 AND mfa_secret IS NOT NULL RETURNING id`,
+    [id, counter]
+  );
+  return result.rowCount > 0;
+}
+
+async function consumeMfaCounter(id, counter) {
+  // MFA: the conditional update makes accepting a time-step one-time, including concurrent requests.
+  const result = await query(
+    `UPDATE users SET mfa_last_counter = $2
+     WHERE id = $1 AND (mfa_last_counter IS NULL OR mfa_last_counter < $2) RETURNING id`,
+    [id, counter]
+  );
+  return result.rowCount > 0;
+}
+
+async function disableMfa(id) {
+  await query('UPDATE users SET mfa_secret = NULL, mfa_enabled = 0, mfa_last_counter = NULL WHERE id = $1', [id]);
+}
+
 async function updateProfile(id, { displayName, photoUrl }) {
   const result = await query(
     `UPDATE users SET display_name = COALESCE($2, display_name), photo_url = COALESCE($3, photo_url)
@@ -51,6 +79,10 @@ module.exports = {
   createUser,
   touchLastLogin,
   setPinHash,
+  setMfaSecret,
+  enableMfa,
+  consumeMfaCounter,
+  disableMfa,
   updateProfile,
   deleteUser
 };

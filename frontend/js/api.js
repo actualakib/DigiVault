@@ -114,8 +114,12 @@ async function apiRequest(path, { method = 'GET', body, isForm = false, skipAuth
 
   const data = await response.json().catch(() => ({}));
   const isWrongPin = path === '/auth/pin/verify' && data.error === 'Incorrect PIN';
+  // MFA: keep the partial sign-in session so the user can retry a mistyped authenticator code.
+  const mfaCodeFailure = ['Invalid authenticator code', 'Invalid or already used authenticator code'].includes(data.error);
+  const isWrongMfa = ['/auth/mfa/verify', '/auth/mfa/enable', '/auth/mfa/disable'].includes(path)
+    && mfaCodeFailure;
 
-  if (response.status === 401 && !skipAuth && !isWrongPin) {
+  if (response.status === 401 && !skipAuth && !isWrongPin && !isWrongMfa) {
     clearSession();
     window.location.href = 'index.html';
     throw new Error('Session expired');

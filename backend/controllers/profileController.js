@@ -1,6 +1,6 @@
 const users = require('../../database/queries/users');
 const auditLogs = require('../../database/queries/auditLogs');
-const { admin } = require('../../security/firebaseAdmin');
+const { deleteFirebaseUser } = require('../../security/firebaseAdmin');
 const { isValidPin, hashPin, verifyPin } = require('../../security/pin');
 const { logAction } = require('../../security/audit');
 const { createBackupArchive } = require('../services/backupService');
@@ -70,7 +70,7 @@ async function exportBackup(req, res, next) {
 async function deleteAccount(req, res) {
   await logAction(req, { action: 'account_delete', feature: 'security' });
   try {
-    await admin.auth().deleteUser(req.user.firebaseUid);
+    await deleteFirebaseUser(req.user.firebaseUid);
   } catch (err) {
     // Firebase record may already be gone; proceed with local deletion regardless
   }

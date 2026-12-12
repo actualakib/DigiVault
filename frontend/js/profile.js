@@ -1,4 +1,4 @@
-import { apiRequest, requireAuthOrRedirect, clearSession, getToken } from './api.js';
+import { apiRequest, requireAuthOrRedirect, clearSession, getToken, setToken } from './api.js';
 import { renderFooter } from './layout.js';
 
 requireAuthOrRedirect();
@@ -83,6 +83,12 @@ document.querySelectorAll('.menu-item').forEach((item) => {
           fileActivity = logs.filter((log) => fileActivityActions.has(log.action));
         }
         renderAuditEntries('fileActivityList', fileActivity, true);
+        const account = await apiRequest('/auth/me');
+        document.getElementById('mfaStatus').textContent = account.hasMfa
+          ? 'MFA is enabled. Your authenticator code is required after your PIN at sign-in.'
+          : 'MFA is not enabled. Add an authenticator app as a second sign-in factor.';
+        document.getElementById('setupMfaButton').classList.toggle('hidden', account.hasMfa);
+        document.getElementById('disableMfaPanel').classList.toggle('hidden', !account.hasMfa);
         statusText.textContent = '';
         showSection('securitySection');
       } catch (err) {
@@ -103,6 +109,56 @@ document.getElementById('saveProfileButton').addEventListener('click', async () 
   try {
     await apiRequest('/profile', { method: 'PUT', body: { displayName: document.getElementById('displayNameInput').value } });
     statusText.textContent = 'Profile updated.';
+  } catch (err) {
+    statusText.textContent = err.message;
+  }
+});
+
+// MFA: reveal the secret only while the signed-in user is enrolling an authenticator.
+document.getElementById('setupMfaButton').addEventListener('click', async () => {
+  try {
+    const setup = await apiRequest('/auth/mfa/setup', { method: 'POST', body: {} });
+    document.getElementById('mfaSecretText').textContent = setup.secret;
+    document.getElementById('mfaUriText').textContent = setup.otpauthUri;
+    document.getElementById('mfaSetupPanel').classList.remove('hidden');
+    statusText.textContent = 'Add this DigiVault account to your authenticator app, then enter its current code.';
+  } catch (err) {
+    statusText.textContent = err.message;
+  }
+});
+
+document.getElementById('confirmMfaButton').addEventListener('click', async () => {
+  // MFA: send a current app-generated code to prove setup is correct before enrollment is enabled.
+  try {
+    const data = await apiRequest('/auth/mfa/enable', {
+      method: 'POST',
+      body: { code: document.getElementById('enableMfaCodeInput').value.trim() }
+    });
+    setToken(data.token);
+    document.getElementById('mfaSecretText').textContent = '';
+    document.getElementById('mfaUriText').textContent = '';
+    document.getElementById('mfaSetupPanel').classList.add('hidden');
+    document.getElementById('setupMfaButton').classList.add('hidden');
+    document.getElementById('disableMfaPanel').classList.remove('hidden');
+    document.getElementById('mfaStatus').textContent = 'MFA is enabled. Your authenticator code is required after your PIN at sign-in.';
+    statusText.textContent = 'Authenticator-based MFA enabled.';
+  } catch (err) {
+    statusText.textContent = err.message;
+  }
+});
+
+document.getElementById('disableMfaButton').addEventListener('click', async () => {
+  // MFA: ask the backend to validate a current code before removing the second factor.
+  try {
+    await apiRequest('/auth/mfa/disable', {
+      method: 'POST',
+      body: { code: document.getElementById('disableMfaCodeInput').value.trim() }
+    });
+    document.getElementById('disableMfaCodeInput').value = '';
+    document.getElementById('disableMfaPanel').classList.add('hidden');
+    document.getElementById('setupMfaButton').classList.remove('hidden');
+    document.getElementById('mfaStatus').textContent = 'MFA is disabled.';
+    statusText.textContent = 'MFA disabled.';
   } catch (err) {
     statusText.textContent = err.message;
   }

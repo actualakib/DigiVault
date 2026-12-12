@@ -19,6 +19,7 @@ const auditLogs = require('./queries/auditLogs');
 const customCategories = require('./queries/customCategories');
 const backup = require('./queries/backup');
 const { encryptField } = require('../security/encryption');
+const { encryptSecret } = require('../security/totp');
 const { createBackupArchive } = require('../backend/services/backupService');
 
 test('SQLite supports DigiVault database operations', async () => {
@@ -150,6 +151,24 @@ test('SQLite supports DigiVault database operations', async () => {
   assert.ok(archiveBytes.includes(Buffer.from('DigiVault_Backup.txt')));
   assert.ok(archiveBytes.includes(Buffer.from(`Personal Vault/documents/${savedFiles[0].id}-Demo.txt`)));
   assert.equal(archiveBytes.includes(Buffer.from(`File Converter/${job.id}-out.pdf`)), false);
+});
+
+test('MFA codes are stored encrypted and each time-step can only be used once', async () => {
+  const user = await users.createUser({
+    firebaseUid: 'sqlite-mfa-user',
+    email: 'sqlite-mfa@example.test'
+  });
+  await users.setMfaSecret(user.id, encryptSecret('totp-secret'));
+  assert.notEqual((await users.findById(user.id)).mfa_secret, 'totp-secret');
+  assert.equal(await users.enableMfa(user.id, 100), true);
+  assert.equal(await users.consumeMfaCounter(user.id, 100), false);
+  assert.equal(await users.consumeMfaCounter(user.id, 101), true);
+
+  await users.disableMfa(user.id);
+  const updatedUser = await users.findById(user.id);
+  assert.equal(updatedUser.mfa_enabled, 0);
+  assert.equal(updatedUser.mfa_secret, null);
+  assert.equal(updatedUser.mfa_last_counter, null);
 });
 
 test.after(() => {

@@ -10,8 +10,8 @@ You need [Node.js 22.13 or newer](https://nodejs.org/) and an internet connectio
 Open the DigiVault project folder in VS Code, open **Terminal → New Terminal**, and run:
 
 ```powershell
-# Set-Location .\file directory
-Set-Location .\DigiVault 
+# In the VS Code terminal, confirm you are in the folder containing package.json.
+Get-Location
 npm.cmd start
 ```
 
@@ -57,7 +57,7 @@ notepad .env
 
 #### 3. Create and download a Firebase service-account key
 
-The backend needs this key to check Google sign-ins. In the [Firebase Console](https://console.firebase.google.com/), select the **same Firebase project used by the web app**. The web app currently uses project ID `digivault-2026`.
+The backend verifies Google sign-in tokens using Firebase's public signing certificates, so a service-account key is not needed to sign in. The web app currently uses project ID `digivault-2026`; the backend uses that project by default. In the [Firebase Console](https://console.firebase.google.com/), select the **same Firebase project used by the web app** if you need to create a service-account key.
 
 1. In Firebase, click the gear icon next to **Project Overview**, then choose **Project settings**.
 2. Open the **Service accounts** tab.
@@ -67,7 +67,7 @@ The backend needs this key to check Google sign-ins. In the [Firebase Console](h
    - `project_id` — copy only the value inside the quotes (for example, `digivault-2026`).
    - `client_email` — copy only the email address inside the quotes.
    - `private_key` — copy the entire value between its quotes, starting with `-----BEGIN PRIVATE KEY-----` and ending with `-----END PRIVATE KEY-----\n`. Copy the `\n` characters too. Do not copy the JSON property name, colon, or surrounding quotes.
-6. In the `.env` Notepad window, replace the example values on these lines:
+6. If you want account deletion to also remove the Firebase account, in the `.env` Notepad window, replace the example values on these lines:
 
    ```dotenv
    FIREBASE_PROJECT_ID=paste-project_id-here
@@ -75,7 +75,9 @@ The backend needs this key to check Google sign-ins. In the [Firebase Console](h
    FIREBASE_PRIVATE_KEY="paste-the-complete-private_key-value-here"
    ```
 
-   Keep the double quotes around the `FIREBASE_PRIVATE_KEY` value and keep it on one line. The downloaded JSON is only a source for these three values; do not paste the whole JSON file into `.env`.
+   Keep the double quotes around the `FIREBASE_PRIVATE_KEY` value and keep it on one line. The downloaded JSON is only a source for these three values; do not paste the whole JSON file into `.env`. These service-account values are optional for Google sign-in.
+
+The website can start and Google sign-in can work without these service-account credentials. If you set a different `FIREBASE_PROJECT_ID`, it must match the project configured in `frontend/js/firebase-config.js`.
 
 #### 4. Set two private secrets in `.env`
 
@@ -120,7 +122,14 @@ Application data is stored locally in SQLite; PostgreSQL is not required. The op
 
 1. The person clicks **Continue with Google** — Firebase Authentication handles the OAuth popup and issues the account's identity (uid, email, name, photo), so that identity is reusable across sessions and devices.
 2. The backend verifies the Firebase ID token and creates or looks up the matching row in the local SQLite database. SQLite stores the security PIN hash, vault records, folders, password entries, and audit logs, all keyed to the Firebase UID.
-3. A new account is asked to create a 4–8 digit security PIN; a returning account is asked to enter it. Either way, the PIN is hashed with bcrypt and checked server-side before a session is allowed into the dashboard or any vault feature.
+3. A new account is asked to create a 4–8 digit security PIN; a returning account is asked to enter it. Either way, the PIN is hashed with bcrypt and checked server-side.
+4. If authenticator MFA is enabled, the user must also enter a time-based one-time password (TOTP) from their authenticator app. Vault and account-management APIs require both the PIN and MFA checks.
+
+### Set up authenticator MFA
+
+After signing in with Google and the security PIN, open **Account → Security → Set up authenticator app**. Add the displayed setup key (or `otpauth://` URI) to an authenticator app, then enter its six-digit code to confirm enrollment. Subsequent sign-ins require a fresh authenticator code after the PIN. Disabling MFA requires a current authenticator code. The backend encrypts the stored TOTP secret with `ENCRYPTION_KEY`, and previously used time-step codes cannot be reused.
+
+The start command automatically adds the MFA columns to existing SQLite databases. Keep `ENCRYPTION_KEY` private and stable: changing it makes stored encrypted data, including enrolled MFA secrets, unreadable.
 
 ## Notes
 
