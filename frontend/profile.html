@@ -59,6 +59,15 @@
         <div class="form-field"><label>Authenticator code to disable MFA</label><input id="disableMfaCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
         <button class="secondary-button" id="disableMfaButton" type="button">Disable MFA</button>
       </div>
+      <!-- These controls export the complete audit history, including anti-tampering activity. -->
+      <!-- After preparation, click the Save link to start the browser download. -->
+      <p class="export-help">Download all recorded security and audit activity:</p>
+      <div class="audit-export-actions">
+        <button class="secondary-button" id="exportAuditCsvButton" type="button">Download CSV</button>
+        <button class="secondary-button" id="exportAuditPdfButton" type="button">Download PDF</button>
+      </div>
+      <div class="status-text" id="auditExportStatus" aria-live="polite"></div>
+      <div id="auditExportDownload"></div>
       <h3>Recent Activity</h3>
       <div id="auditList" class="activity-list"></div>
       <h3>Anti-Tampering activity</h3>

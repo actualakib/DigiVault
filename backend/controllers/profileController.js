@@ -4,6 +4,7 @@ const { deleteFirebaseUser } = require('../../security/firebaseAdmin');
 const { isValidPin, hashPin, verifyPin } = require('../../security/pin');
 const { logAction } = require('../../security/audit');
 const { createBackupArchive } = require('../services/backupService');
+const { createAuditCsv, createAuditPdf } = require('../services/auditExportService');
 
 async function getProfile(req, res) {
   const user = await users.findById(req.user.userId);
@@ -51,6 +52,27 @@ async function getFileActivityLogs(req, res) {
   return res.json(logs);
 }
 
+// Export is PIN-protected by the route and deliberately fetches beyond the UI's 100-row limit.
+async function exportAuditLogs(req, res, next) {
+  const format = String(req.query.format || '').toLowerCase();
+  if (!['csv', 'pdf'].includes(format)) {
+    return res.status(400).json({ error: 'Format must be csv or pdf' });
+  }
+
+  try {
+    const logs = await auditLogs.listAllLogs(req.user.userId);
+    const date = new Date().toISOString().slice(0, 10);
+    const filename = `DigiVault-Audit-Logs-${date}.${format}`;
+    res.attachment(filename);
+    if (format === 'csv') return res.send(createAuditCsv(logs));
+
+    const pdf = await createAuditPdf(logs);
+    return res.type('application/pdf').send(Buffer.from(pdf));
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function exportBackup(req, res, next) {
   try {
     const archive = await createBackupArchive(req.user.userId);
@@ -78,4 +100,13 @@ async function deleteAccount(req, res) {
   return res.status(204).send();
 }
 
-module.exports = { getProfile, updateProfile, changePin, getAuditLogs, getFileActivityLogs, exportBackup, deleteAccount };
+module.exports = {
+  getProfile,
+  updateProfile,
+  changePin,
+  getAuditLogs,
+  getFileActivityLogs,
+  exportAuditLogs,
+  exportBackup,
+  deleteAccount
+};

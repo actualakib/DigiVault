@@ -1,5 +1,5 @@
 const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || `${window.location.origin}/api`;
-const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
+const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
 const SESSION_STARTED_KEY = 'digivault_session_started_at';
 let sessionTimeoutStarted = false;
 
@@ -139,4 +139,4 @@ function requireAuthOrRedirect() {
   startSessionTimeout();
 }
 
-export { apiRequest, getToken, setToken, clearSession, setUser, getUser, requireAuthOrRedirect, copyTextToClipboard };
+export { API_BASE_URL, apiRequest, getToken, setToken, clearSession, setUser, getUser, requireAuthOrRedirect, copyTextToClipboard };

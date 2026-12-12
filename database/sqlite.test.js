@@ -137,6 +137,14 @@ test('SQLite supports DigiVault database operations', async () => {
   const fileActivity = await auditLogs.listFileActivity(user.id);
   assert.deepEqual(fileActivity.map((log) => log.action).sort(), ['file_upload', 'folder_create']);
 
+  // Verify export queries are not constrained by the 100-entry activity display limit.
+  const existingAuditLogs = await auditLogs.listAllLogs(user.id);
+  for (let index = 0; index < 101; index += 1) {
+    await auditLogs.recordLog({ userId: user.id, action: `test_${index}`, feature: 'security' });
+  }
+  assert.equal((await auditLogs.listLogs(user.id)).length, 100);
+  assert.equal((await auditLogs.listAllLogs(user.id)).length, existingAuditLogs.length + 101);
+
   const archive = await createBackupArchive(user.id);
   const archiveChunks = [];
   const archiveFinished = new Promise((resolve, reject) => {

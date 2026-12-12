@@ -25,5 +25,6 @@ The Anti-Tampering activity feed records selected file and folder operations, in
 **Assigned features:** Authentication and all features
 
 Audit logging is implemented for selected actions, including sign-in, PIN actions, file operations, and password-manager actions.
+Account > Security can download the complete audit history, including anti-tampering activity, as CSV or PDF in a PIN-verified session.
 
 **Existing code:** [audit logger](../../security/audit.js), [audit-log queries](../../database/queries/auditLogs.js), [profile and audit-log controller](../../backend/controllers/profileController.js).

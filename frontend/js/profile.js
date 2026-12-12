@@ -1,12 +1,18 @@
-import { apiRequest, requireAuthOrRedirect, clearSession, getToken, setToken } from './api.js';
-import { renderFooter } from './layout.js';
+import { API_BASE_URL, apiRequest, requireAuthOrRedirect, clearSession, getToken, getUser, setToken } from './api.js';
+import { renderTopbar, renderFooter } from './layout.js';
 
 requireAuthOrRedirect();
+// Keep the Account page connected to the same section navigation as the vault pages.
+const user = getUser();
+renderTopbar(user && user.displayName ? user.displayName.charAt(0).toUpperCase() : 'U');
 renderFooter();
 
-const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || 'http://localhost:4000/api';
 const statusText = document.getElementById('statusText');
 const sections = ['menuView', 'profileSection', 'backupSection', 'securitySection', 'deleteSection'];
+let auditExportUrl = null;
+window.addEventListener('pagehide', () => {
+  if (auditExportUrl) URL.revokeObjectURL(auditExportUrl);
+});
 const fileActivityActions = new Set([
   'file_upload', 'file_download', 'file_delete', 'file_update', 'file_modify', 'file_rename',
   'folder_create', 'folder_update', 'folder_delete', 'folder_rename', 'folder_upload', 'folder_download',
@@ -49,6 +55,59 @@ function showSection(id) {
   sections.forEach((sectionId) => document.getElementById(sectionId).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
 }
+
+// Fetch the complete PIN-protected export; the visible Save link gives the browser a direct download click.
+async function exportAuditLogs(format, button) {
+  const exportStatus = document.getElementById('auditExportStatus');
+  button.disabled = true;
+  exportStatus.textContent = `Preparing ${format.toUpperCase()} export...`;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/profile/audit-logs/export?format=${format}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    if (response.status === 401) {
+      clearSession();
+      window.location.href = 'index.html';
+      return;
+    }
+    if (!response.ok) {
+      const responseBody = await response.text();
+      let errorMessage = '';
+      try {
+        errorMessage = JSON.parse(responseBody).error || '';
+      } catch {
+        errorMessage = '';
+      }
+      throw new Error(errorMessage || `${format.toUpperCase()} export failed (HTTP ${response.status}).`);
+    }
+
+    const blob = await response.blob();
+    if (auditExportUrl) URL.revokeObjectURL(auditExportUrl);
+    const url = URL.createObjectURL(blob);
+    auditExportUrl = url;
+    const link = document.createElement('a');
+    link.className = 'primary-button audit-export-download';
+    link.href = url;
+    link.download = `DigiVault-Audit-Logs-${new Date().toISOString().slice(0, 10)}.${format}`;
+    link.textContent = `Save ${format.toUpperCase()} file`;
+    // Let the user click the prepared file link directly instead of auto-starting after the fetch.
+    document.getElementById('auditExportDownload').replaceChildren(link);
+    exportStatus.textContent = `${format.toUpperCase()} export is ready. Click Save to download it.`;
+  } catch (err) {
+    exportStatus.textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// Pass the clicked control directly so format acronym casing cannot break the button lookup.
+document.getElementById('exportAuditCsvButton').addEventListener('click', (event) => {
+  exportAuditLogs('csv', event.currentTarget);
+});
+document.getElementById('exportAuditPdfButton').addEventListener('click', (event) => {
+  exportAuditLogs('pdf', event.currentTarget);
+});
 
 document.querySelectorAll('.menu-item').forEach((item) => {
   item.addEventListener('click', async () => {

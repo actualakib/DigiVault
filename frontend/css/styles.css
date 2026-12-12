@@ -38,6 +38,8 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
   padding: 20px 32px;
 }
 
@@ -45,6 +47,88 @@ a {
   font-size: 20px;
   font-weight: 700;
   color: var(--color-primary-dark);
+  white-space: nowrap;
+}
+
+/* Shared section navigation, including the Account disclosure menu. */
+.primary-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.primary-navigation > a,
+.nav-dropdown summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primary-navigation > a:hover,
+.primary-navigation > a[aria-current="page"],
+.nav-dropdown summary:hover,
+.nav-dropdown[open] summary {
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+}
+
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown summary {
+  list-style: none;
+}
+
+.nav-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  min-width: 180px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.nav-dropdown-menu a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.nav-dropdown-menu a:hover {
+  background: var(--color-bg);
 }
 
 .profile-button {
@@ -613,6 +697,29 @@ button.folder-tile {
   overflow-wrap: anywhere;
 }
 
+/* Keep the audit download actions together and usable on narrow screens. */
+.export-help {
+  margin-bottom: 8px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.audit-export-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.audit-export-actions .secondary-button {
+  margin-top: 0;
+}
+
+.audit-export-download {
+  display: inline-flex;
+  width: auto;
+  margin: 0 0 16px;
+}
+
 .faq-section {
   margin-top: 36px;
   text-align: left;
@@ -680,6 +787,16 @@ button.folder-tile {
 }
 
 @media (max-width: 640px) {
+  .topbar {
+    padding: 14px 16px;
+  }
+  .primary-navigation {
+    order: 1;
+    justify-content: flex-start;
+    flex-basis: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
   .vault-layout {
     grid-template-columns: 1fr;
   }
@@ -692,5 +809,8 @@ button.folder-tile {
   }
   .form-grid {
     grid-template-columns: 1fr;
+  }
+  .audit-export-actions {
+    flex-direction: column;
   }
 }

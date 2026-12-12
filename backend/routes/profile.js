@@ -10,6 +10,8 @@ router.use(requireSession);
 router.get('/', requirePinVerified, controller.getProfile);
 router.put('/', requirePinVerified, controller.updateProfile);
 router.get('/audit-logs/file-activity', requirePinVerified, controller.getFileActivityLogs);
+// Require a verified PIN before allowing a user to export sensitive audit records.
+router.get('/audit-logs/export', requirePinVerified, controller.exportAuditLogs);
 router.get('/audit-logs', requirePinVerified, controller.getAuditLogs);
 router.get('/backup', requirePinVerified, controller.exportBackup);
 router.post('/change-pin', requirePinVerified, controller.changePin);
