@@ -1,7 +1,10 @@
-import { apiRequest, requireAuthOrRedirect, clearSession, getToken } from './api.js';
-import { renderFooter } from './layout.js';
+import { apiRequest, requireAuthOrRedirect, clearSession, getToken, getUser } from './api.js';
+import { renderTopbar, renderFooter } from './layout.js';
 
 requireAuthOrRedirect();
+// Keep the Account page connected to the same section navigation as the vault pages.
+const user = getUser();
+renderTopbar(user && user.displayName ? user.displayName.charAt(0).toUpperCase() : 'U');
 renderFooter();
 
 const API_BASE_URL = window.DIGIVAULT_API_BASE_URL || 'http://localhost:4000/api';
@@ -49,6 +52,44 @@ function showSection(id) {
   sections.forEach((sectionId) => document.getElementById(sectionId).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
 }
+
+// Request each export from the PIN-protected endpoint so the full history is included.
+async function exportAuditLogs(format) {
+  const button = document.getElementById(`exportAudit${format.toUpperCase()}Button`);
+  button.disabled = true;
+  statusText.textContent = `Preparing ${format.toUpperCase()} export...`;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/profile/audit-logs/export?format=${format}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    if (response.status === 401) {
+      clearSession();
+      window.location.href = 'index.html';
+      return;
+    }
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || `Could not download the ${format.toUpperCase()} export.`);
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `DigiVault-Audit-Logs-${new Date().toISOString().slice(0, 10)}.${format}`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    statusText.textContent = `Audit logs downloaded as ${format.toUpperCase()}.`;
+  } catch (err) {
+    statusText.textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById('exportAuditCsvButton').addEventListener('click', () => exportAuditLogs('csv'));
+document.getElementById('exportAuditPdfButton').addEventListener('click', () => exportAuditLogs('pdf'));
 
 document.querySelectorAll('.menu-item').forEach((item) => {
   item.addEventListener('click', async () => {

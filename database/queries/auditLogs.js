@@ -17,6 +17,16 @@ async function listLogs(userId, limit = 100) {
   return result.rows;
 }
 
+// Export must include every matching audit record, not just the 100 shown in the UI.
+async function listAllLogs(userId) {
+  const result = await query(
+    `SELECT id, action, feature, metadata, ip_address, created_at
+     FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC`,
+    [userId]
+  );
+  return result.rows;
+}
+
 async function listFileActivity(userId, limit = 100) {
   const result = await query(
     `SELECT id, action, feature, metadata, ip_address, created_at
@@ -32,4 +42,4 @@ async function listFileActivity(userId, limit = 100) {
   return result.rows;
 }
 
-module.exports = { recordLog, listLogs, listFileActivity };
+module.exports = { recordLog, listLogs, listAllLogs, listFileActivity };
