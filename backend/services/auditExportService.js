@@ -15,6 +15,7 @@ function csvCell(value) {
   return `"${safeText.replace(/"/g, '""')}"`;
 }
 
+// Quote every cell and add a UTF-8 BOM so spreadsheet apps read the CSV consistently.
 function createAuditCsv(logs) {
   const rows = [CSV_COLUMNS, ...logs.map((log) => [
     log.id,
@@ -27,12 +28,14 @@ function createAuditCsv(logs) {
   return `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
 }
 
+// Standard PDF fonts have limited character support, so normalize log data before drawing.
 function printableValue(value) {
   return formatValue(value)
     .replace(/\s+/g, ' ')
     .replace(/[^\x20-\x7E]/g, '?');
 }
 
+// Wrap text to the embedded font's measured width so long audit details stay inside the page.
 function wrapText(text, font, fontSize, maxWidth) {
   const lines = [];
   let line = '';
@@ -74,6 +77,7 @@ async function createAuditPdf(logs) {
   let page;
   let y;
 
+  // Start each page with a title; the caller adds new pages as the content fills up.
   function addPage() {
     page = document.addPage([612, 792]);
     y = 792 - margin;

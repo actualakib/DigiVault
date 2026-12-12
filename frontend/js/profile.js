@@ -56,7 +56,7 @@ function showSection(id) {
   document.getElementById(id).classList.remove('hidden');
 }
 
-// Request each export from the PIN-protected endpoint so the full history is included.
+// Fetch the complete PIN-protected export; the visible Save link gives the browser a direct download click.
 async function exportAuditLogs(format, button) {
   const exportStatus = document.getElementById('auditExportStatus');
   button.disabled = true;
@@ -91,6 +91,7 @@ async function exportAuditLogs(format, button) {
     link.href = url;
     link.download = `DigiVault-Audit-Logs-${new Date().toISOString().slice(0, 10)}.${format}`;
     link.textContent = `Save ${format.toUpperCase()} file`;
+    // Let the user click the prepared file link directly instead of auto-starting after the fetch.
     document.getElementById('auditExportDownload').replaceChildren(link);
     exportStatus.textContent = `${format.toUpperCase()} export is ready. Click Save to download it.`;
   } catch (err) {
