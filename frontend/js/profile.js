@@ -53,10 +53,10 @@ function showSection(id) {
 }
 
 // Request each export from the PIN-protected endpoint so the full history is included.
-async function exportAuditLogs(format) {
-  const button = document.getElementById(`exportAudit${format.toUpperCase()}Button`);
+async function exportAuditLogs(format, button) {
+  const exportStatus = document.getElementById('auditExportStatus');
   button.disabled = true;
-  statusText.textContent = `Preparing ${format.toUpperCase()} export...`;
+  exportStatus.textContent = `Preparing ${format.toUpperCase()} export...`;
 
   try {
     const response = await fetch(`${API_BASE_URL}/profile/audit-logs/export?format=${format}`, {
@@ -81,16 +81,21 @@ async function exportAuditLogs(format) {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    statusText.textContent = `Audit logs downloaded as ${format.toUpperCase()}.`;
+    exportStatus.textContent = `Audit logs downloaded as ${format.toUpperCase()}.`;
   } catch (err) {
-    statusText.textContent = err.message;
+    exportStatus.textContent = err.message;
   } finally {
     button.disabled = false;
   }
 }
 
-document.getElementById('exportAuditCsvButton').addEventListener('click', () => exportAuditLogs('csv'));
-document.getElementById('exportAuditPdfButton').addEventListener('click', () => exportAuditLogs('pdf'));
+// Pass the clicked control directly so format acronym casing cannot break the button lookup.
+document.getElementById('exportAuditCsvButton').addEventListener('click', (event) => {
+  exportAuditLogs('csv', event.currentTarget);
+});
+document.getElementById('exportAuditPdfButton').addEventListener('click', (event) => {
+  exportAuditLogs('pdf', event.currentTarget);
+});
 
 document.querySelectorAll('.menu-item').forEach((item) => {
   item.addEventListener('click', async () => {
