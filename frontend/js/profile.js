@@ -72,8 +72,14 @@ async function exportAuditLogs(format, button) {
       return;
     }
     if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || `Could not download the ${format.toUpperCase()} export.`);
+      const responseBody = await response.text();
+      let errorMessage = '';
+      try {
+        errorMessage = JSON.parse(responseBody).error || '';
+      } catch {
+        errorMessage = '';
+      }
+      throw new Error(errorMessage || `${format.toUpperCase()} export failed (HTTP ${response.status}).`);
     }
 
     const blob = await response.blob();
